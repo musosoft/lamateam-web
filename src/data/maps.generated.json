@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T15:20:25.752Z",
+  "generatedAt": "2026-12-07T18:39:01.310Z",
   "total": 102,
   "ok": 101,
   "items": [
@@ -216,7 +216,7 @@
     {
       "map": "de_dust2_xmas_2023",
       "image": "/assets/map-cache/de_dust2_xmas_2023.jpg",
-      "source": "https://stats.lamateam.eu/hlstatsimg/games/css/maps/de_dust2.jpg"
+      "source": "cache"
     },
     {
       "map": "de_dust3_lt",
