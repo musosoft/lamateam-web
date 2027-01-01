@@ -54,14 +54,11 @@ jobs:
       - name: Audit production dependencies
         run: pnpm audit --prod --audit-level=moderate
 
-      - name: Run Astro checks
-        run: pnpm astro check
+      - name: Type-check TypeScript and Astro files
+        run: pnpm typecheck
 
       - name: Build
         run: pnpm build
-
-      - name: Run TypeScript checks
-        run: pnpm typecheck
 
       - name: Create framework upgrade PR
         id: cpr
@@ -75,7 +72,7 @@ jobs:
             - ran `pnpm dlx @astrojs/upgrade` non-interactively
             - ran `pnpm dlx @tailwindcss/upgrade --force` non-interactively
             - refreshed dependencies and lockfile
-            - validated audit, astro check, build, and typecheck
+            - validated the production audit, Astro and TypeScript diagnostics, and build
           branch: chore/framework-upgrade
           delete-branch: true
           labels: |

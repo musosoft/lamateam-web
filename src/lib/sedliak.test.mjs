@@ -1,13 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
-
-const source = readFileSync(new URL("./sedliak.ts", import.meta.url), "utf8");
-const moduleUrl = `data:text/javascript,${encodeURIComponent(
-  stripTypeScriptTypes(source, { mode: "transform" }),
-)}`;
-const { getSedliakReply } = await import(moduleUrl);
+import { getSedliakReply } from "./sedliak.ts";
 
 test("Sedliak answers matching Slovak and English game topics", () => {
   assert.match(

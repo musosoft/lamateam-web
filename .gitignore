@@ -1,8 +1,11 @@
 # build output
 dist/
 
-# local wrangler state
+# local Cloudflare state and Build Output
 .wrangler/
+.cloudflare/
+public/assets/motd-map-thumbnails/
+src/data/motd-map-catalog.generated.json
 
 # generated types
 .astro/

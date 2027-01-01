@@ -23,7 +23,6 @@ const evaluate = new Function(
   const randomPreview = null;
   const randomSkip = null;
   ${controls}`,
-    { mode: "transform" },
   ) + "\nreturn { endpoint, canRate, controls };",
 );
 const setup = (motd, id = "", authenticated = false) =>

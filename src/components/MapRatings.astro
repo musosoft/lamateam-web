@@ -24,6 +24,7 @@ const thanks = {
 }[locale];
 import { Image } from 'astro:assets';
 import mapsGenerated from '../data/maps.generated.json';
+import motdMapCatalog from '../data/motd-map-catalog.generated.json';
 import {
   getMapImage,
   getMapImageDimensions,
@@ -33,16 +34,16 @@ import {
 } from '../lib/map-image-assets';
 
 const MAP_PLACEHOLDER = '/assets/map-placeholder.svg';
-// Match the full-width home preview, 260px auto-fit catalog tracks, and the
-// much smaller in-game previews. DPR selection remains bounded by our widths.
+const lazyMotd = compact && motdPrompt;
+const motdCatalog = lazyMotd ? motdMapCatalog : undefined;
+// Match the full-width home preview and 260px auto-fit catalog tracks.
+// The compact MOTD uses its pre-generated thumbnails instead.
 const imageSizes = motdPrompt
-  ? compact
-    ? '120px'
-    : '(max-width: 850px) 25vw, 180px'
+  ? '(max-width: 850px) 25vw, 180px'
   : compact
     ? '(min-width: 1000px) 400px, calc(100vw - 3rem)'
     : '(max-width: 599px) calc(100vw - 4rem), (max-width: 899px) calc(50vw - 3rem), (max-width: 1199px) calc(33vw - 2.5rem), (max-width: 1499px) calc(25vw - 2rem), 320px';
-const mapCards = (mapsGenerated.items ?? [])
+const mapCards = (lazyMotd ? [] : (mapsGenerated.items ?? []))
   .filter((item) => item.map !== 'min_players')
   .map((item) => {
     const image = getMapImage(item.map);
@@ -66,10 +67,13 @@ const mapCards = (mapsGenerated.items ?? [])
         : { src: MAP_PLACEHOLDER, width, height },
     };
   });
+const mapCount = motdCatalog?.length ?? mapCards.length;
 const initialMap =
-  compact && !unratedOnly && mapCards.length
-    ? mapCards[Math.floor(Math.random() * mapCards.length)]
+  compact && !unratedOnly && mapCount
+    ? (motdCatalog ?? mapCards)[Math.floor(Math.random() * mapCount)]
     : undefined;
+const fallbackAlt = t('Preview unavailable for {map}');
+const previewAlt = t('{map} map preview');
 const authenticated = !!Astro.locals.steamProfile;
 ---
 
@@ -95,8 +99,17 @@ const authenticated = !!Astro.locals.steamProfile;
     'Your rating · Not rated yet.': t('Your rating · Not rated yet.'),
     '{count} ratings': t('{count} ratings'),
     'Community rating · {average} / 5': t('Community rating · {average} / 5'),
+    '{map} map preview': previewAlt,
+    'Preview unavailable for {map}': fallbackAlt,
   })}
 >
+  {motdCatalog && (
+    <script
+      type="application/json"
+      data-motd-map-catalog
+      set:html={JSON.stringify(motdCatalog).replace(/</g, '\\u003c')}
+    />
+  )}
   <div class="map-ratings-intro" hidden={compact}>
     <p class="fl-mb-2/4 fl-text-sm/base text-gray-300">
       {t('All maps currently available on the LaMaTeAm server.')}
@@ -112,7 +125,7 @@ const authenticated = !!Astro.locals.steamProfile;
   </div>
   <div class:list={['ratings-notice fl-mb-3/5', { 'sr-only': !unratedOnly }]}>
     <p id="map-ratings-status" role="status" aria-live="polite">
-      {mapCards.length
+      {mapCount
         ? t('Loading map ratings…')
         : t('No map list available to rate.')}
     </p>
@@ -128,7 +141,7 @@ const authenticated = !!Astro.locals.steamProfile;
   <section
     class="random-map-widget"
     aria-labelledby="random-map-title"
-    hidden={!compact || mapCards.length === 0}
+    hidden={!compact || mapCount === 0}
   >
     <div class="random-map-prompt">
       <h2 id="random-map-title" translate="no" data-no-translate tabindex="-1">
@@ -145,31 +158,44 @@ const authenticated = !!Astro.locals.steamProfile;
       ></p>
     </div>
     <div id="random-map-preview" data-initial-map={initialMap?.name}>
-      {(initialMap ? [initialMap] : []).map((map, index) => (
+      {(initialMap ? [initialMap] : []).map((map) => (
         <article
           class="rated-map-card"
           data-map-rating={map.name}
           data-ssr-preview
         >
           <div class="map-thumbnail">
-            <Image
-              {...map.imageProps}
-              alt={
-                map.sourceImage === MAP_PLACEHOLDER
-                  ? t('Preview unavailable for {map}').replace(
-                      '{map}',
-                      map.name,
-                    )
-                  : t('{map} map preview').replace('{map}', map.name)
-              }
-              loading={!compact && index < 4 ? 'eager' : 'lazy'}
-              fetchpriority={!compact && index === 0 ? 'high' : 'auto'}
-              decoding="async"
-              data-map-image
-              translate="no"
-              style="max-width: 100%;"
-              onerror={`this.onerror=null;this.removeAttribute('srcset');this.src='${MAP_PLACEHOLDER}';this.alt=${JSON.stringify(t('Preview unavailable for {map}'))}.replace('{map}',this.closest('[data-map-rating]').dataset.mapRating);`}
-            />
+            {'src' in map ? (
+              <img
+                src={map.src}
+                width="240"
+                height="180"
+                alt={(map.src === MAP_PLACEHOLDER
+                  ? fallbackAlt
+                  : previewAlt
+                ).replace('{map}', map.name)}
+                loading="lazy"
+                decoding="async"
+                data-map-image
+                translate="no"
+                style="max-width: 100%;"
+                onerror={`this.onerror=null;this.src='${MAP_PLACEHOLDER}';this.alt=${JSON.stringify(fallbackAlt)}.replace('{map}',this.closest('[data-map-rating]').dataset.mapRating);`}
+              />
+            ) : (
+              <Image
+                {...map.imageProps}
+                alt={(map.sourceImage === MAP_PLACEHOLDER
+                  ? fallbackAlt
+                  : previewAlt
+                ).replace('{map}', map.name)}
+                loading="lazy"
+                decoding="async"
+                data-map-image
+                translate="no"
+                style="max-width: 100%;"
+                onerror={`this.onerror=null;this.removeAttribute('srcset');this.src='${MAP_PLACEHOLDER}';this.alt=${JSON.stringify(fallbackAlt)}.replace('{map}',this.closest('[data-map-rating]').dataset.mapRating);`}
+              />
+            )}
           </div>
           <div class="map-card-content">
             <h2 class="map-name" hidden translate="no" data-no-translate>
@@ -251,7 +277,7 @@ const authenticated = !!Astro.locals.steamProfile;
       </button>
     </div>
   </section>
-  {mapCards.length === 0 ? (
+  {mapCount === 0 ? (
     <p role="status">{t('Could not load the maps.')}</p>
   ) : (
     <div class="rated-map-grid fl-gap-2/5" id="rated-map-grid" hidden={compact}>
@@ -862,6 +888,44 @@ const authenticated = !!Astro.locals.steamProfile;
     const cards = Array.from(
       grid.querySelectorAll<HTMLElement>('[data-map-rating]'),
     );
+    const catalog: { name: string; src: string }[] = JSON.parse(
+      root?.querySelector('[data-motd-map-catalog]')?.textContent || '[]',
+    );
+    const thumbnails = new Map(catalog.map(({ name, src }) => [name, src]));
+    const cardTemplates = new Map(
+      cards.map((card) => [card.dataset.mapRating!, card]),
+    );
+    const mapNames = [
+      ...(catalog.length ? thumbnails.keys() : cardTemplates.keys()),
+    ];
+    // Keep an untouched copy of the SSR card, not the live card into which
+    // rating state and the skip button are rendered.
+    const motdTemplate = catalog.length
+      ? randomPreview
+          ?.querySelector<HTMLElement>('[data-ssr-preview]')
+          ?.cloneNode(true)
+      : undefined;
+    const createCard = (name: string) => {
+      const card = (
+        thumbnails.has(name) ? motdTemplate : cardTemplates.get(name)
+      )!.cloneNode(true) as HTMLElement;
+      if (thumbnails.has(name)) {
+        card.dataset.mapRating = name;
+        card.removeAttribute('data-ssr-preview');
+        card.querySelector('.map-name')!.textContent = name;
+        card.querySelector('legend span')!.textContent = name;
+        const image = card.querySelector<HTMLImageElement>('img')!;
+        const src = thumbnails.get(name)!;
+        image.src = src;
+        image.alt = tc(
+          src === '/assets/map-placeholder.svg'
+            ? 'Preview unavailable for {map}'
+            : '{map} map preview',
+          { map: name },
+        );
+      }
+      return card;
+    };
     const allCards = () => [
       ...cards,
       ...Array.from(
@@ -972,7 +1036,7 @@ const authenticated = !!Astro.locals.steamProfile;
       controls(card, rating);
     };
     let loading = false;
-    let pool: HTMLElement[] = [];
+    let pool: string[] = [];
     let previousMap: string | undefined =
       randomPreview?.querySelector<HTMLElement>('[data-map-rating]')?.dataset
         .mapRating;
@@ -983,14 +1047,12 @@ const authenticated = !!Astro.locals.steamProfile;
         (unratedOnly && (!ratingsReady || loading)) ||
         busy.has(previousMap ?? '') ||
         thankingMap !== undefined ||
-        !cards.length
+        !mapNames.length
       )
         return;
       const candidates = unratedOnly
-        ? cards.filter(
-            (card) => states.get(card.dataset.mapRating!)?.userRating === null,
-          )
-        : cards;
+        ? mapNames.filter((name) => states.get(name)?.userRating === null)
+        : mapNames;
       if (unratedOnly) {
         pool = pool.filter((card) => candidates.includes(card));
         if (!candidates.length) {
@@ -1011,10 +1073,10 @@ const authenticated = !!Astro.locals.steamProfile;
           const j = Math.floor(Math.random() * (i + 1));
           [pool[i], pool[j]] = [pool[j], pool[i]];
         }
-        if (pool.length > 1 && pool.at(-1)?.dataset.mapRating === previousMap)
+        if (pool.length > 1 && pool.at(-1) === previousMap)
           [pool[0], pool[pool.length - 1]] = [pool[pool.length - 1], pool[0]];
       }
-      const card = pool.pop()!.cloneNode(true) as HTMLElement;
+      const card = createCard(pool.pop()!);
       // A sibling of the disabled rating fieldset, never a submit control.
       // Keep the same button and listener when replacing the preview.
       if (randomSkip)
@@ -1093,7 +1155,7 @@ const authenticated = !!Astro.locals.steamProfile;
         );
         if (
           ratings.size !== data.ratings.length ||
-          cards.some((card) => !ratings.has(card.dataset.mapRating!))
+          mapNames.some((name) => !ratings.has(name))
         )
           throw new Error('Incomplete ratings');
         if (bindings.signal.aborted) return;

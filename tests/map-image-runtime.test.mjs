@@ -6,9 +6,12 @@ const root = new URL("../", import.meta.url);
 
 test("SSR images use the Worker Images binding, not zone resizing or passthrough", () => {
   const astro = readFileSync(new URL("astro.config.mjs", root), "utf8");
-  const wrangler = readFileSync(new URL("wrangler.jsonc", root), "utf8");
+  const cloudflare = readFileSync(
+    new URL("cloudflare.config.ts", root),
+    "utf8",
+  );
   assert.match(astro, /imageService:\s*"cloudflare-binding"/);
-  assert.match(wrangler, /"images":\s*\{\s*"binding":\s*"IMAGES"\s*\}/);
+  assert.match(cloudflare, /IMAGES:\s*\{\s*type:\s*"images"\s*\}/);
 });
 
 // Run against the built Worker with MAP_IMAGE_PREVIEW_URL=http://127.0.0.1:PORT.
@@ -37,7 +40,10 @@ test(
     const thumbnails = images.filter((image) =>
       image.includes("data-map-image"),
     );
-    assert.equal(thumbnails.length, 98);
+    const maps = JSON.parse(
+      readFileSync(new URL("src/data/maps.generated.json", root), "utf8"),
+    ).items.filter(({ map }) => map !== "min_players");
+    assert.equal(thumbnails.length, maps.length);
     for (const thumbnail of thumbnails) {
       const attributes = Object.fromEntries(
         [...thumbnail.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, key, value]) => [

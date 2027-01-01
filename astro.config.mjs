@@ -14,16 +14,45 @@ export default defineConfig({
     routing: { prefixDefaultLocale: false, redirectToDefaultLocale: false },
   },
   adapter: cloudflare({
-    platformProxy: {
-      enabled: true,
-    },
-    mode: "directory",
     // SSR thumbnails must transform inside the Worker, not through the
     // zone-level /cdn-cgi/image service (unavailable on our production domain).
     // `compile` alone would pass oversized originals through on SSR pages.
     imageService: "cloudflare-binding",
   }),
-  integrations: [icon()],
+  integrations: [
+    icon({
+      // Avoid shipping the entire Material Design Icons catalog to every
+      // Worker isolate. Include both literal and navigation-driven icons.
+      include: {
+        mdi: [
+          "ban",
+          "card-account-mail",
+          "cash-multiple",
+          "chart-bar",
+          "chat-outline",
+          "console",
+          "content-copy",
+          "crosshairs-gps",
+          "discord",
+          "download",
+          "download-network",
+          "email-outline",
+          "gavel",
+          "home",
+          "map",
+          "map-marker-outline",
+          "play",
+          "play-network",
+          "run-fast",
+          "shield-account",
+          "shield-alert-outline",
+          "star",
+          "steam",
+          "wrench-cog",
+        ],
+      },
+    }),
+  ],
   vite: {
     plugins: [tailwindcss()],
     resolve: {

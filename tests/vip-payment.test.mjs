@@ -1,31 +1,22 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
 import test from "node:test";
 import vm from "node:vm";
-import ts from "typescript";
 import { buildQrPlatbaPayload } from "../src/lib/bank-qr.ts";
+import { vipCopy } from "../src/lib/vip-copy.ts";
 
 const read = (path) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const component = read("src/components/VipPayment.astro");
 const execute = (source, context) =>
-  vm.runInNewContext(
-    ts.transpileModule(source, {
-      compilerOptions: {
-        target: ts.ScriptTarget.ES2022,
-        module: ts.ModuleKind.CommonJS,
-      },
-    }).outputText,
-    context,
-  );
+  vm.runInNewContext(stripTypeScriptTypes(source), context);
 
 test("VIP payment copy is complete and localized across all existing locales", () => {
-  const context = { exports: {} };
-  execute(read("src/lib/vip-copy.ts"), context);
   const locales = ["en", "cs", "sk", "pl", "hu", "de", "uk", "fr"];
-  const english = context.exports.vipCopy("en");
+  const english = vipCopy("en");
   for (const locale of locales) {
-    const copy = context.exports.vipCopy(locale);
+    const copy = vipCopy(locale);
     assert.equal(Object.keys(copy).length, 23);
     assert.ok(
       Object.values(copy).every(

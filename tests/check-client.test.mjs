@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
 import vm from "node:vm";
 import test from "node:test";
-import ts from "typescript";
 
 const source = readFileSync(
   new URL("../src/scripts/check/client.ts", import.meta.url),
@@ -80,15 +80,7 @@ function mount(respond, clock = Date) {
       },
     },
   };
-  vm.runInNewContext(
-    ts.transpileModule(source, {
-      compilerOptions: {
-        target: ts.ScriptTarget.ES2022,
-        module: ts.ModuleKind.CommonJS,
-      },
-    }).outputText,
-    context,
-  );
+  vm.runInNewContext(stripTypeScriptTypes(source), context);
   events["astro:page-load"]();
   return {
     get,

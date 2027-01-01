@@ -89,7 +89,7 @@ test("all selected-card prompts follow the map while only the game opts into MOT
     component,
     /advanceTimer = window\.setTimeout\([\s\S]*?chooseRandomMap\(\)/,
   );
-  assert.match(component, /hidden=\{!compact \|\| mapCards\.length === 0\}/);
+  assert.match(component, /hidden=\{!compact \|\| mapCount === 0\}/);
   assert.match(
     component,
     /<p role="status">\{t\('Could not load the maps\.'\)\}<\/p>/,

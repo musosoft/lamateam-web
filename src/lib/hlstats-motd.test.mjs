@@ -311,7 +311,34 @@ test("upstream not found, errors and thrown failures produce sanitized unverifie
   }
 });
 
-test("coalesces normalized accounts; bounded refresh budget covers rotating IDs and backs off failures", async () => {
+test("in-flight loads are not shared across requests; settled results still cache", async () => {
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  let calls = 0;
+  const handle = createHlstatsMotdHandler({
+    now: () => 0,
+    load: async () => {
+      calls++;
+      await gate;
+      return { available: false, reason: "not_found" };
+    },
+  });
+  const first = handle(request());
+  const second = handle(request("communityid=%5BU%3A1%3A3%5D"));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls, 2);
+  release();
+  assert.deepEqual(
+    (await Promise.all([first, second])).map((response) => response.status),
+    [404, 404],
+  );
+  assert.equal((await handle(request())).status, 404);
+  assert.equal(calls, 2);
+});
+
+test("caches normalized accounts; bounded refresh budget covers rotating IDs and backs off failures", async () => {
   let time = 0;
   let calls = 0;
   const handle = createHlstatsMotdHandler({
@@ -321,14 +348,12 @@ test("coalesces normalized accounts; bounded refresh budget covers rotating IDs 
       return { available: true, stats };
     },
   });
-  const responses = await Promise.all(
-    [
-      request(),
-      request("communityid=%5BU%3A1%3A3%5D"),
-      request("communityid=STEAM_0:1:1"),
-    ].map(handle),
-  );
-  assert.ok(responses.every((r) => r.status === 200));
+  for (const query of [
+    `communityid=${id}`,
+    "communityid=%5BU%3A1%3A3%5D",
+    "communityid=STEAM_0:1:1",
+  ])
+    assert.equal((await handle(request(query))).status, 200);
   assert.equal(calls, 1);
   for (let i = 4; i < 13; i++)
     assert.equal((await handle(request(`communityid=[U:1:${i}]`))).status, 200);
@@ -352,7 +377,7 @@ test("coalesces normalized accounts; bounded refresh budget covers rotating IDs 
       throw new Error("safe failure");
     },
   });
-  await Promise.all([failed(request()), failed(request())]);
+  await failed(request());
   await failed(request());
   assert.equal(calls, 1);
   time += 10_000;

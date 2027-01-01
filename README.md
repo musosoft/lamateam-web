@@ -12,15 +12,21 @@ pnpm run dev
 Key commands:
 
 - `pnpm run build`: production build
-- `pnpm run typecheck`: TypeScript check
-- `pnpm run check`: astro check + build + typecheck + wrangler dry-run deploy
-- `pnpm run deploy`: build + typecheck + `wrangler deploy`
+- `pnpm run typecheck`: TypeScript and Astro diagnostics (Astro's TypeScript 7 content mapper)
+- `pnpm run check`: diagnostics + build + Cloudflare dry run
+- `pnpm run deploy`: diagnostics + build + `cf deploy --prebuilt --provision=false`
+- `pnpm run preview`: build and serve the Cloudflare Worker locally
+
+The Cloudflare adapter reads `cloudflare.config.ts` and writes the deployable
+Worker under `.cloudflare/output/v1`. The deployment uses existing resources;
+the account, custom domain and bindings must match that configuration.
 
 ## Runtime image optimization
 
 SSR images use Astro's `cloudflare-binding` service and the Worker `IMAGES`
-binding declared in Wrangler. Map thumbnails retain bounded responsive WebP
-variants (up to 640px); the source assets are served through `ASSETS`.
+binding declared in `cloudflare.config.ts`. Full map catalogs retain bounded
+responsive WebP variants (up to 640px); the source assets are served through
+`ASSETS`.
 Original map files also remain available at `/assets/map-cache/` for existing
 links. The cache script preserves supplied public images and mirrors them into
 `src/assets/map-cache/` for Astro imports; page thumbnails still use `/_image`,
@@ -28,8 +34,14 @@ not direct originals. Files absent from the current catalog are not pruned.
 Do not replace this with `cloudflare` (requires the zone's `/cdn-cgi/image`
 service) or `compile` alone (passes originals through on on-demand pages).
 
-After building, start `pnpm exec wrangler dev --config dist/server/wrangler.json
---ip 127.0.0.1 --port 8796`, then run:
+The compact in-game MOTD is different: it renders one map card and embeds a
+small catalog of hashed 240×180 WebP paths for the skip button. The build
+generates those thumbnails in Node; neither the hidden gallery nor an image
+transform is needed to render the MOTD. `pnpm test:ssr` checks this against the
+built Worker for both `/` and `/cs/`, as well as the full desktop map gallery.
+
+After building, start `pnpm exec astro preview --host 127.0.0.1 --port 8796`,
+then run:
 
 ```sh
 MAP_IMAGE_PREVIEW_URL=http://127.0.0.1:8796 node --test tests/map-image-runtime.test.mjs
@@ -56,11 +68,11 @@ This section is for agentic LLM/code agents working in this repo.
 1. Use `pnpm` only. The source of truth is `package.json#packageManager`.
 2. Before proposing merge-ready changes, run:
    - `pnpm audit --prod --audit-level=moderate`
-   - `pnpm astro check`
-   - `pnpm build`
-   - `pnpm typecheck`
+   - `pnpm check`
+   - `pnpm test`
+   - `pnpm test:ssr`
 3. Do not pin a pnpm version in GitHub workflows. `pnpm/action-setup` must read from `packageManager` to avoid `ERR_PNPM_BAD_PM_VERSION`.
-4. `pnpm run build` does not require Cloudflare auth. Deploy (`wrangler deploy`) requires GitHub secrets.
+4. Build and dry run do not require Cloudflare auth. Deploy requires GitHub secrets.
 5. Runtime Worker secrets are managed in Cloudflare, not in GitHub.
 
 ## CI/CD and Dependency Automation
@@ -73,22 +85,22 @@ Configured automation:
 - `.github/workflows/dependabot-automerge.yml`
   - Attempts to enable auto-merge for Dependabot PRs without failing if repo auto-merge settings are unavailable.
 - `.github/workflows/ci-deploy.yml`
-  - PR verification: audit + astro check + build + typecheck.
+  - PR verification: audit + Astro and TypeScript diagnostics + tests + build + Worker smoke.
   - Main deploy: `pnpm run deploy` to Cloudflare Workers.
 - `.github/workflows/security-sweep.yml`
   - Daily lockfile refresh + `pnpm audit --fix` + validation + automated PR.
 - `.github/workflows/astro-upgrade.yml`
   - Weekly framework migration flow with non-interactive:
-    - `pnpm dlx @astrojs/upgrade beta`
+    - `pnpm dlx @astrojs/upgrade`
     - `pnpm dlx @tailwindcss/upgrade --force`
-  - Creates a PR only after audit/check/build/typecheck pass.
+  - Creates a PR only after audit, diagnostics and build pass.
 
 ## Astro Upgrade Policy
 
-Astro beta and official integrations are upgraded together by automation using:
+Astro stable and official integrations are upgraded together by automation using:
 
 ```sh
-yes | pnpm dlx @astrojs/upgrade beta
+yes | pnpm dlx @astrojs/upgrade
 yes | pnpm dlx @tailwindcss/upgrade --force
 ```
 

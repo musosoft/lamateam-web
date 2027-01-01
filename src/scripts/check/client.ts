@@ -46,8 +46,10 @@ const isSnapshot = (value: unknown): value is Snapshot =>
   value.players.every(isPlayer);
 
 class RequestFailure extends Error {
-  constructor(readonly status: number) {
+  readonly status: number;
+  constructor(status: number) {
     super("Request unavailable");
+    this.status = status;
   }
 }
 

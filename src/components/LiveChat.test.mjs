@@ -10,7 +10,6 @@ const source = readFileSync(
 );
 const script = stripTypeScriptTypes(
   source.match(/<script>([\s\S]*?)<\/script>/)[1],
-  { mode: "transform" },
 );
 class Element {
   constructor() {

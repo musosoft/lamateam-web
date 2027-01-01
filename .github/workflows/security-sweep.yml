@@ -50,7 +50,7 @@ jobs:
       - name: Verify build
         run: pnpm run build
 
-      - name: Verify types
+      - name: Type-check TypeScript and Astro files
         run: pnpm run typecheck
 
       - name: Audit after fixes

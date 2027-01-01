@@ -23,10 +23,12 @@ type MotdResult =
   HlstatsMyResult | { available: false; reason: "rate_limited" };
 
 /** Public aggregates only. Bounded per-isolate state, no database writes or
- * persistent identity cache. Coalesce identical accounts (including normalized
- * aliases); cache successes/absence for 60s and failures for 10s. At most 10
- * refreshes per 10s, even when visitors rotate IDs. The upstream's existing
- * rate limit must remain enabled: this is NOT a distributed abuse boundary. */
+ * persistent identity cache. Cache normalized accounts; cache successes/absence
+ * for 60s and failures for 10s. At most 10 refreshes per 10s, even when visitors
+ * rotate IDs. Never share in-flight promises across requests: workerd reports
+ * cross-request promise resolution when the creating request is canceled. The
+ * upstream's existing rate limit must remain enabled: this is NOT a distributed
+ * abuse boundary. */
 export function createHlstatsMotdHandler(options: {
   load: (steamID: string) => Promise<HlstatsMyResult>;
   now?: () => number;
@@ -39,47 +41,38 @@ export function createHlstatsMotdHandler(options: {
   const now = options.now ?? Date.now;
   const entries = new Map<
     string,
-    {
-      expires: number;
-      pending?: Promise<HlstatsMyResult>;
-      result?: HlstatsMyResult;
-    }
+    { expires: number; result: HlstatsMyResult }
   >();
   let starts: number[] = [];
+  let inflight = 0;
   async function load(steamID: string): Promise<MotdResult> {
     const time = now();
     for (const [key, entry] of entries)
-      if (!entry.pending && entry.expires <= time) entries.delete(key);
-    const existing = entries.get(steamID);
-    if (existing?.pending) return existing.pending;
-    if (existing?.result) return existing.result;
+      if (entry.expires <= time) entries.delete(key);
+    const cached = entries.get(steamID);
+    if (cached) return cached.result;
     starts = starts.filter((started) => time - started < 10_000);
-    if (starts.length >= 10 || entries.size >= 128)
+    if (starts.length >= 10 || entries.size + inflight >= 128)
       return { available: false, reason: "rate_limited" };
     starts.push(time);
-    const entry: {
-      expires: number;
-      pending?: Promise<HlstatsMyResult>;
-      result?: HlstatsMyResult;
-    } = { expires: time };
-    entries.set(steamID, entry);
-    entry.pending = Promise.resolve()
-      .then(() => options.load(steamID))
-      .catch((): HlstatsMyResult => ({
-        available: false,
-        reason: "unavailable",
-      }))
-      .then((result) => {
-        entry.result = result;
-        entry.expires =
-          now() +
-          (!result.available && result.reason === "unavailable"
-            ? 10_000
-            : 60_000);
-        entry.pending = undefined;
-        return result;
-      });
-    return entry.pending;
+    inflight++;
+    let result: HlstatsMyResult;
+    try {
+      result = await options.load(steamID);
+    } catch {
+      result = { available: false, reason: "unavailable" };
+    } finally {
+      inflight--;
+    }
+    entries.set(steamID, {
+      expires:
+        now() +
+        (!result.available && result.reason === "unavailable"
+          ? 10_000
+          : 60_000),
+      result,
+    });
+    return result;
   }
 
   /** UI contract: prefer verified /api/stats/me whenever a verified session is
@@ -141,7 +134,7 @@ export function createHlstatsMotdHandler(options: {
     // CF sets the ingress IP; never accept forwarding headers or a query ID as
     // a quota key. Reuse the edge 6/60s binding with a separate key namespace.
     // Only local development may substitute a missing CF IP; the limiter is
-    // still required there. Enforce quota even for cached/coalesced responses.
+    // still required there. Enforce quota even for cached responses.
     const ip =
       request.headers.get("cf-connecting-ip")?.trim() ||
       (options.development &&
@@ -163,7 +156,9 @@ export function createHlstatsMotdHandler(options: {
     // not break the existing MOTD stats surface; never log identity or URL.
     try {
       await options.recordObservation?.(steamID, now());
-    } catch { /* best-effort durable observation, retried on future MOTD visits */ }
+    } catch {
+      /* best-effort durable observation, retried on future MOTD visits */
+    }
     const result = await load(steamID);
     if (!result.available)
       return fail(

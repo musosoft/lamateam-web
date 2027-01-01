@@ -3,18 +3,19 @@
   "type": "module",
   "version": "0.0.1",
   "engines": {
-    "node": ">=22.16.0"
+    "node": ">=22.23.4"
   },
   "scripts": {
     "test": "node --test",
     "test:ssr": "node scripts/smoke-worker.mjs",
-    "dev": "astro dev",
-    "start": "astro dev",
-    "build": "node scripts/cache-map-images.mjs && astro build",
-    "typecheck": "tsc --noEmit",
-    "check": "astro check && pnpm build && pnpm typecheck && wrangler deploy --dry-run --config dist/server/wrangler.json",
-    "deploy": "pnpm build && pnpm typecheck && wrangler deploy --config dist/server/wrangler.json",
-    "preview": "pnpm build && wrangler dev --config dist/server/wrangler.json",
+    "dev": "pnpm generate:motd-maps && astro dev",
+    "start": "pnpm dev",
+    "generate:motd-maps": "node scripts/build-motd-map-catalog.mjs",
+    "build": "node scripts/cache-map-images.mjs && pnpm generate:motd-maps && astro build",
+    "typecheck": "pnpm generate:motd-maps && astro sync && tsc --noEmit --runExternalCode",
+    "check": "pnpm typecheck && pnpm build && cf deploy --prebuilt --dry-run --provision=false",
+    "deploy": "pnpm typecheck && pnpm build && cf deploy --prebuilt --provision=false",
+    "preview": "pnpm build && astro preview",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint:style": "stylelint \"**/*.{css,astro}\"",
@@ -24,11 +25,10 @@
     "postinstall": "astro telemetry disable"
   },
   "dependencies": {
-    "@astrojs/check": "0.9.10",
-    "@astrojs/cloudflare": "14.4.0",
+    "@astrojs/cloudflare": "15.0.1",
     "@iconify-json/mdi": "^1.2.3",
     "@libsql/client": "^0.18.0",
-    "astro": "^7.5.5",
+    "astro": "^7.5.8",
     "astro-icon": "^1.2.0",
     "cookie": "^2.0.2",
     "parse5": "^8.1.1",
@@ -36,11 +36,13 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2"
   },
-  "packageManager": "pnpm@11.27.0",
+  "packageManager": "pnpm@12.31.0",
   "devDependencies": {
+    "@astrojs/ts-content-mapper": "^0.2.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/qrcode": "^1.5.6",
     "@typescript-eslint/parser": "^8.79.0",
+    "cf": "^1.4.0",
     "eslint": "^10.17.0",
     "eslint-plugin-astro": "^3.2.3",
     "fluid-tailwindcss": "^1.1.8",

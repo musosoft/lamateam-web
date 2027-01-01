@@ -15,7 +15,6 @@ const evaluate = (context, start, end, name) =>
           source.indexOf(end, source.indexOf(start)),
         )
         .replace(`const ${name}`, `globalThis.${name}`),
-      { mode: "transform" },
     ),
     context,
   );
@@ -55,7 +54,8 @@ function fixture({ unratedOnly = true, loaded = false } = {}) {
       form,
       fieldset: {},
       legend: { classList: { add() {} } },
-      ".map-name": { setAttribute() {} },
+      ".map-name": { textContent: map, setAttribute() {} },
+      "legend span": { textContent: map },
       "[data-rating-feedback]": { textContent: "", classList: { add() {} } },
       "[data-rating-summary]": {},
       img: {},
@@ -69,6 +69,7 @@ function fixture({ unratedOnly = true, loaded = false } = {}) {
             )
           : parts[selector],
       cloneNode: () => makeCard(map),
+      removeAttribute() {},
       contains: () => false,
     };
     form.card = card;
@@ -83,7 +84,10 @@ function fixture({ unratedOnly = true, loaded = false } = {}) {
     ratingsReady: loaded,
     loading: false,
     cards,
-    pool: [...cards],
+    mapNames: cards.map((card) => card.dataset.mapRating),
+    createCard: (name) =>
+      cards.find((card) => card.dataset.mapRating === name).cloneNode(true),
+    pool: cards.map((card) => card.dataset.mapRating),
     previousMap: undefined,
     states: new Map(),
     busy: new Set(),
@@ -163,6 +167,35 @@ function fixture({ unratedOnly = true, loaded = false } = {}) {
   );
   return context;
 }
+
+test("MOTD skip clones one card with the new map's static image and accessible labels", () => {
+  const ui = fixture({ unratedOnly: false });
+  ui.inMotd = true;
+  ui.motdTemplate = ui.cards[0];
+  ui.thumbnails = new Map([
+    ["first", "/assets/motd-map-thumbnails/0123456789abcdef0123.webp"],
+    ["second", "/assets/map-placeholder.svg"],
+  ]);
+  ui.mapNames = [...ui.thumbnails.keys()];
+  ui.pool = [...ui.mapNames];
+  evaluate(ui, "const createCard = (name:", "const allCards =", "createCard");
+  ui.chooseRandomMap();
+  const placeholder = ui.randomPreview.card;
+  assert.equal(placeholder.dataset.mapRating, "second");
+  assert.equal(placeholder.querySelector("legend span").textContent, "second");
+  assert.equal(
+    placeholder.querySelector("img").alt,
+    "Preview unavailable for second",
+  );
+  ui.chooseRandomMap();
+  const next = ui.randomPreview.card;
+  assert.equal(next.dataset.mapRating, "first");
+  assert.equal(next.querySelector(".map-name").textContent, "first");
+  assert.equal(next.querySelector("legend span").textContent, "first");
+  assert.equal(next.querySelector("img").src, ui.thumbnails.get("first"));
+  assert.equal(next.querySelector("img").alt, "first map preview");
+  assert.equal(ui.motdTemplate.dataset.mapRating, "rated");
+});
 
 test("only desktop homepage explicitly opts in; no selection before a complete load", async () => {
   const home = read("../pages/index.astro");
@@ -304,7 +337,7 @@ test("load failure shows retry without a preview; guests load safely and MOTD ke
   assert.ok(ui.randomPreview.card);
   assert.equal(ui.canRate(ui.states.get(ui.previousMap)), false);
   const motd = fixture({ unratedOnly: false });
-  motd.pool = [motd.cards[0]];
+  motd.pool = [motd.mapNames[0]];
   motd.states.set("rated", rating("rated", 5));
   motd.chooseRandomMap();
   assert.equal(motd.previousMap, "rated");

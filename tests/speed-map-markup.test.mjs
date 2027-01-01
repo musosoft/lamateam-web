@@ -1,23 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
 import test from "node:test";
 import vm from "node:vm";
-import ts from "typescript";
 
 const read = (path) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const speed = read("src/pages/speed.astro");
 const ratings = read("src/components/MapRatings.astro");
 const runTS = (source, context = {}) => {
-  vm.runInNewContext(
-    ts.transpileModule(source, {
-      compilerOptions: {
-        target: ts.ScriptTarget.ES2022,
-        module: ts.ModuleKind.None,
-      },
-    }).outputText,
-    context,
-  );
+  vm.runInNewContext(stripTypeScriptTypes(source), context);
   return context;
 };
 
@@ -117,7 +109,10 @@ test("selection updates the safe title and hides only the cloned map label", () 
   ];
   const context = {
     cards,
-    pool: [...cards],
+    mapNames: cards.map((card) => card.dataset.mapRating),
+    pool: cards.map((card) => card.dataset.mapRating),
+    createCard: (name) =>
+      cards.find((card) => card.dataset.mapRating === name).cloneNode(),
     previousMap: undefined,
     busy: new Set(),
     thankingMap: undefined,

@@ -15,7 +15,6 @@ const script = stripTypeScriptTypes(
   source
     .match(/<script>([\s\S]*?)<\/script>/)[1]
     .replace(/import \{ clientTranslator \} from '[^']+';/, ""),
-  { mode: "transform" },
 );
 class Element {
   constructor() {
@@ -446,7 +445,7 @@ test("random map copy stays concise and skip follows the preview", () => {
   );
   assert.ok(markup.includes("t('Never played')"));
   assert.ok(!source.includes("retry.hidden = false"));
-  assert.ok(markup.includes("hidden={!compact || mapCards.length === 0}"));
+  assert.ok(markup.includes("hidden={!compact || mapCount === 0}"));
   assert.match(markup, /type="button" id="random-map-skip"/);
   assert.ok(source.includes(".map-ratings-panel > :not(.sr-only)"));
 });

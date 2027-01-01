@@ -36,9 +36,7 @@ function request({ game = true, suffix = query, cookie = "", body } = {}) {
 async function render(req) {
   const steamProfile = await readSteamProfile(req, secret);
   const frontmatter = component.split("---")[1];
-  const code = stripTypeScriptTypes(withoutImports(frontmatter), {
-    mode: "transform",
-  });
+  const code = stripTypeScriptTypes(withoutImports(frontmatter));
   return vm.runInNewContext(
     `(() => { ${code}; return { profile, isAuthenticated, motdQuery }; })()`,
     {
@@ -67,7 +65,6 @@ function apiHarness({
     withoutImports(api)
       .replaceAll("import.meta.env", "testEnv")
       .replace(/export (const |async function )/g, "$1"),
-    { mode: "transform" },
   );
   const handlers = vm.runInNewContext(
     `(() => { ${code}; return { POST, GET, resolveChatAvatars }; })()`,

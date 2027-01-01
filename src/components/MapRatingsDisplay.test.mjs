@@ -12,7 +12,7 @@ const section = (start, end) =>
   );
 const compile = (args, code) =>
   new Function(
-    `return ${stripTypeScriptTypes(`function evaluate(${args.join(",")}) { ${code} }`, { mode: "transform" })}`,
+    `return ${stripTypeScriptTypes(`function evaluate(${args.join(",")}) { ${code} }`)}`,
   )();
 const tc = (key, params = {}) =>
   key.replace(/\{(\w+)\}/g, (_, key) => params[key]);
