@@ -2751,8 +2751,8 @@ packages:
     resolution: {integrity: sha512-JmXMZ6wuvDmLiHEml9ykzqO6lwFbof0GG4IkcGaENdCRDDmMVnny7s5HsIgHCbaq0w2MyPhDqkhTUgS2LU2PHA==}
     engines: {node: '>=0.8.19'}
 
-  iron-webcrypto@1.2.3:
-    resolution: {integrity: sha512-dZacR3tmhpKsChz9Z5DFzCohLaFFao2cLrzMKbQ2kcPdbzKqH36w6MOBEC0IqHqjWcYZ8Fk2PVxetBNW20cC6A==}
+  iron-webcrypto@1.2.4:
+    resolution: {integrity: sha512-8lJqWR3UxnP52SVxGKVeHJsjt7SrOL8qXWcIAIj0zv3Z2YownVBwbUs2KfxhDiklngcxf40YH2tsfSBJ74utSA==}
 
   is-docker@4.0.0:
     resolution: {integrity: sha512-LHE+wROyG/Y/0ZnbktRCoTix2c1RhgWaZraMZ8o1Q7zCh0VSrICJQO5oqIIISrcSBtrXv0o233w1IYwsWCjTzA==}
@@ -2782,8 +2782,8 @@ packages:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
 
-  js-base64@3.9.11:
-    resolution: {integrity: sha512-5reCJYPiIOJl+K3uUO/++s/Rylw+aoMSHur11GZ2vN85gJ0/gYyNxUU6Zi6oKABmrmvJTwpme3Z8pCGLcOVu9A==}
+  js-base64@3.9.12:
+    resolution: {integrity: sha512-6QZK1zm1hRkTzgYmTR9tJ5VJ4VEA42XWiE5/gx0l4VauWaLrGSix8tqTvwYMP3P8ibhE2HlRULGbKLjtgOdiew==}
 
   js-tokens@9.0.1:
     resolution: {integrity: sha512-mxa9E9ITFOt0ban3j6L5MpjwegGz6lBQmM1IJkWeBZGcMxto50+eWdjC/52xDbS2vy0k7vIMK0Fe2wfL9OQSpQ==}
@@ -3416,8 +3416,8 @@ packages:
   unenv@2.0.0-rc.24:
     resolution: {integrity: sha512-i7qRCmY42zmCwnYlh9H2SvLEypEFGye5iRmEMKjcGi7zk9UquigRjFtTLz0TYqr0ZGLZhaMHl/foy1bZR+Cwlw==}
 
-  unified@11.0.5:
-    resolution: {integrity: sha512-xKvGhPWw3k84Qjh8bI3ZeJjqnyadK+GEFtazSfZv/rKeTkTjOJho6mFqh2SM96iIcZokxiOpg78GazTSg8+KHA==}
+  unified@11.0.6:
+    resolution: {integrity: sha512-lOd0yuWW8+Z9XBZBARv6Oy2ShiE6vno8aGMpDHZpoaTaaWlX1DvtkaE8y3bgxmeZQ4RBPMpN5vLNFvyO60MaaQ==}
 
   unifont@1.1.0:
     resolution: {integrity: sha512-fWARrC4E8FNwJWtoWTPiJl8+xWkTaGS7FzZtBXePKe1bVg2gpNF8xVK09565lS+HznP6fWCX0l4KRg0uexD5AA==}
@@ -3509,8 +3509,8 @@ packages:
   vfile-message@4.0.4:
     resolution: {integrity: sha512-66ycRswIkNmHH9PHku7ADtv5RVwgIrOcuv3J8Svz6h4qgGRrKVa+9/neuKyJZUXyOpYwLTvS+whZ4R2urHHgQg==}
 
-  vfile@6.0.3:
-    resolution: {integrity: sha512-KzIbH/9tXat2u30jf+smMwFCsno4wHVdNmzFyL+T/L3UGqqk6JKfVqOFOZEpZSHADH1k40ab6NUIXZq422ov3Q==}
+  vfile@6.0.4:
+    resolution: {integrity: sha512-bNnhcuoou15B37zccgE6qQcJBYx2mD0MRz7znHDXF7OjBMwPN3Gk5O2o3l8qMDK+7ZzjqbUme53dwhNIUklcBw==}
 
   vite@7.3.6:
     resolution: {integrity: sha512-4XP60spRGjSZFf1qYH+dJIkK2znL3zQfl9KkOV9MkkRR/3Dls0dxaBsQPTloEc5BLXWPL9vsOxopxyKoMmDueg==}
@@ -3980,7 +3980,7 @@ snapshots:
       retext-smartypants: 6.2.0
       shiki: 4.8.3
       smol-toml: 1.9.1
-      unified: 11.0.5
+      unified: 11.0.6
       yaml: 2.9.1
 
   '@astrojs/internal-helpers@0.14.1':
@@ -3991,7 +3991,7 @@ snapshots:
       retext-smartypants: 6.2.0
       shiki: 4.8.3
       smol-toml: 1.9.1
-      unified: 11.0.5
+      unified: 11.0.6
       yaml: 2.9.1
 
   '@astrojs/language-server@2.17.5(prettier-plugin-astro@1.1.2(prettier@3.10.3))(prettier@3.10.3)(typescript@7.1.2)':
@@ -4687,7 +4687,7 @@ snapshots:
     dependencies:
       '@libsql/core': 0.18.0
       '@libsql/hrana-client': 0.10.0
-      js-base64: 3.9.11
+      js-base64: 3.9.12
       libsql: 0.5.29
       promise-limit: 2.7.0
     transitivePeerDependencies:
@@ -4696,7 +4696,7 @@ snapshots:
 
   '@libsql/core@0.18.0':
     dependencies:
-      js-base64: 3.9.11
+      js-base64: 3.9.12
 
   '@libsql/darwin-arm64@0.5.29':
     optional: true
@@ -4707,7 +4707,7 @@ snapshots:
   '@libsql/hrana-client@0.10.0':
     dependencies:
       '@libsql/isomorphic-ws': 0.1.5
-      js-base64: 3.9.11
+      js-base64: 3.9.12
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -5866,7 +5866,7 @@ snapshots:
       crossws: 0.3.5
       defu: 6.1.7
       destr: 2.0.5
-      iron-webcrypto: 1.2.3
+      iron-webcrypto: 1.2.4
       node-mock-http: 1.0.5
       radix3: 1.1.2
       ufo: 1.6.4
@@ -5923,7 +5923,7 @@ snapshots:
 
   imurmurhash@0.1.4: {}
 
-  iron-webcrypto@1.2.3: {}
+  iron-webcrypto@1.2.4: {}
 
   is-docker@4.0.0: {}
 
@@ -5941,7 +5941,7 @@ snapshots:
 
   jiti@2.7.0: {}
 
-  js-base64@3.9.11: {}
+  js-base64@3.9.12: {}
 
   js-tokens@9.0.1: {}
 
@@ -6062,7 +6062,7 @@ snapshots:
       trim-lines: 3.0.1
       unist-util-position: 5.0.0
       unist-util-visit: 5.2.0
-      vfile: 6.0.3
+      vfile: 6.0.4
 
   mdn-data@2.0.28: {}
 
@@ -6670,7 +6670,7 @@ snapshots:
     dependencies:
       pathe: 2.0.3
 
-  unified@11.0.5:
+  unified@11.0.6:
     dependencies:
       '@types/unist': 3.0.3
       bail: 2.0.2
@@ -6678,7 +6678,7 @@ snapshots:
       extend: 3.0.2
       is-plain-obj: 4.1.0
       trough: 2.2.0
-      vfile: 6.0.3
+      vfile: 6.0.4
 
   unifont@1.1.0:
     dependencies:
@@ -6729,7 +6729,7 @@ snapshots:
       '@types/unist': 3.0.3
       unist-util-stringify-position: 4.0.0
 
-  vfile@6.0.3:
+  vfile@6.0.4:
     dependencies:
       '@types/unist': 3.0.3
       vfile-message: 4.0.4
